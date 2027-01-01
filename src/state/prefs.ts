@@ -12,8 +12,9 @@ export const ACCENTS = {
 
 export const THEMES = ['light', 'dark', 'auto'] as const
 
-// Which lines the shot chart draws. All four by default; the person can switch any of them off.
-export const CHART_LINES = ['pressure', 'flow', 'temperature', 'weight'] as const
+// The lines the person can switch off. Pressure and flow are always drawn, as in stock Mono: they are the
+// machine's two core traces. Temperature and weight are the ones this skin adds, so those two get a switch.
+export const CHART_LINES = ['temperature', 'weight'] as const
 export type ChartLine = (typeof CHART_LINES)[number]
 export type ChartLines = Record<ChartLine, boolean>
 
@@ -63,7 +64,7 @@ export const DEFAULT_PREFS: Prefs = {
   sleepBrightness: 10,
   screenOffAfter: 60,
   wakeProfile: '',
-  chartLines: { pressure: true, flow: true, temperature: false, weight: false },
+  chartLines: { temperature: false, weight: false },
   lineColours: { pressure: 'moss', temperature: 'rustLight', weight: 'cream' },
 }
 

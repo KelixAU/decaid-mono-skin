@@ -6,7 +6,8 @@ import { nextWake, type WakeSchedule } from '../domain/schedule'
 import { keyboardResource, withKeyDefaults, type KeyAction, type KeyboardConfig } from '../state/keyboard'
 import { machineConnected, scaleConnected, useLive } from '../state/live'
 import { requestState } from '../state/machine'
-import { ACCENTS, CHART_LINES, COLOURED_LINES, LINE_COLOURS, THEMES, prefsResource, savePref, withDefaults, type ChartLine, type LineColour, type Prefs } from '../state/prefs'
+import { ACCENTS, CHART_LINES, COLOURED_LINES, LINE_COLOURS, THEMES, prefsResource, savePref, withDefaults, type LineColour, type Prefs } from '../state/prefs'
+import type { LineKey } from '../ui/DotChart'
 import { profiles } from '../state/profiles'
 import { useResource } from '../state/resource'
 import { addSchedule, appSettings, appUpdate, CHARGING, deleteSchedule, display, firmware, forgetDevice, machineAdvanced, machineSettings, plugins, saveMachineAdvanced, saveMachineSetting, presence, SCALE_POWER, saveSetting, savePresence, setBrightness, setDefaultSkin, pluginSettings, savePluginSettings, setPluginEnabled, setRefillLevel, skins, updateSchedule, type AppSettings, type Plugin, type PluginValues } from '../state/settings'
@@ -431,8 +432,8 @@ function Maintenance({ run }: { run: Run }) {
 
 const THEME_NAMES: Record<Prefs['theme'], string> = { light: 'Light', dark: 'Dark', auto: 'Match the tablet' }
 const ACCENT_NAMES: Record<keyof typeof ACCENTS, string> = { crema: 'Crema', rust: 'Rust', slate: 'Slate blue', teal: 'Teal' }
-const LINE_NAME: Record<ChartLine, string> = { pressure: 'Pressure', flow: 'Flow', temperature: 'Temperature', weight: 'Weight' }
-const LINE_UNIT: Record<ChartLine, string> = { pressure: 'BAR', flow: 'ML/S', temperature: '°C', weight: 'G' }
+const LINE_NAME: Record<LineKey, string> = { pressure: 'Pressure', flow: 'Flow', temperature: 'Temperature', weight: 'Weight' }
+const LINE_UNIT: Record<LineKey, string> = { pressure: 'BAR', flow: 'ML/S', temperature: '°C', weight: 'G' }
 const COLOUR_NAME: Record<LineColour, string> = { cream: 'Cream', soft: 'Soft cream', sand: 'Sand', crema: 'Crema', rust: 'Rust', rustLight: 'Light rust', slate: 'Slate blue', teal: 'Teal', ink: 'Ink black', moss: 'Moss green', sky: 'Sky blue' }
 
 function LookSound({ run }: { run: Run; setEdit: SetEdit }) {

@@ -6,13 +6,13 @@ import { ratio } from '../sheets/values'
 import { favourites } from '../state/favourites'
 import { dismissShot, SCALE_STALE_MS, scaleConnected, useLive } from '../state/live'
 import { requestState } from '../state/machine'
-import { DEFAULT_TARGET_TIME, LINE_COLOURS, prefsResource, savePref, targetTimes, withDefaults, type ChartLine, type LineColours } from '../state/prefs'
+import { CHART_LINES, DEFAULT_TARGET_TIME, LINE_COLOURS, prefsResource, savePref, targetTimes, withDefaults, type ChartLine, type LineColours } from '../state/prefs'
 import { activeProfileId, profiles } from '../state/profiles'
 import { useNow, useResource } from '../state/resource'
 import { elapsed, type ShotRecord } from '../state/shot'
 import { enjoymentToStars, getShot, stopReasonLabel } from '../state/shots'
 import { workflow } from '../state/workflow'
-import { DotChart, TIME_AXIS_HEIGHT } from '../ui/DotChart'
+import { DotChart, TIME_AXIS_HEIGHT, type LineKey } from '../ui/DotChart'
 import { DotIcon } from '../ui/DotIcon'
 import { clock, fixed, NONE, tempLabel, toUnit } from '../ui/format'
 import { fitDots, fitGrid } from '../ui/fit'
@@ -33,9 +33,11 @@ export const heroStep = (fit: number) => [DOTS_SCALE.xl, DOTS_SCALE.m, DOTS_SCAL
 // The chart shows the first 40 s; a longer shot widens it 10 s at a time. The plan beyond the window waits off the edge.
 const CHART_WINDOW = 40
 const CHART_WINDOW_STEP = 10
-const LINE_NAME: Record<ChartLine, string> = { pressure: 'PRESSURE', flow: 'FLOW', temperature: 'TEMP', weight: 'WEIGHT' }
+const LINE_NAME: Record<LineKey, string> = { pressure: 'PRESSURE', flow: 'FLOW', temperature: 'TEMP', weight: 'WEIGHT' }
 // Flow keeps the accent (Settings → Mono → Flow colour); the other lines have their own colours.
-const lineColour = (line: ChartLine, colours: LineColours) => (line === 'flow' ? 'var(--accent)' : LINE_COLOURS[colours[line]])
+const lineColour = (line: LineKey, colours: LineColours) => (line === 'flow' ? 'var(--accent)' : LINE_COLOURS[colours[line]])
+// Only the lines with a switch can be tapped off; pressure and flow are always drawn.
+const switchable = (line: LineKey): line is ChartLine => (CHART_LINES as readonly LineKey[]).includes(line)
 // A dark line (black, say) gets a thin light rim so it still reads on the brown display.
 const isDark = (hex: string) => {
   const n = parseInt(hex.replace('#', ''), 16)
@@ -260,8 +262,8 @@ export function ShotScreen() {
       ) : (
         <div className="live-bottom">
           <div className="live-readouts">
-            <Readout label="PRESSURE BAR" value={fixed(m?.pressure, 1)} testId="live-pressure" line="pressure" colour={lineColour('pressure', prefs.lineColours)} on={prefs.chartLines.pressure} onToggle={toggleLine} />
-            <Readout label="FLOW ML/S" value={fixed(m?.flow, 1)} testId="live-flow" line="flow" colour={lineColour('flow', prefs.lineColours)} on={prefs.chartLines.flow} onToggle={toggleLine} />
+            <Readout label="PRESSURE BAR" value={fixed(m?.pressure, 1)} testId="live-pressure" line="pressure" colour={lineColour('pressure', prefs.lineColours)} />
+            <Readout label="FLOW ML/S" value={fixed(m?.flow, 1)} testId="live-flow" line="flow" colour={lineColour('flow', prefs.lineColours)} />
             <Readout label={`GROUP ${tempLabel(units)}`} value={m ? fixed(toUnit(m.groupTemperature, units), 1) : NONE} line="temperature" colour={lineColour('temperature', prefs.lineColours)} on={prefs.chartLines.temperature} onToggle={toggleLine} />
             <Readout label="WEIGHT G" value={weight === undefined ? NONE : fixed(Math.max(0, weight), 1)} testId="live-weight-readout" line="weight" colour={lineColour('weight', prefs.lineColours)} on={prefs.chartLines.weight} onToggle={toggleLine} />
           </div>
@@ -339,12 +341,16 @@ function DoneBar({ shotId, peak, avgFlow, ratio: shotRatio }: { shotId: string |
 
 // A value with its label underneath, centred, like the label under a tile's icon.
 // A readout under the display. With a line, its colour dot makes it the chart's key and tapping it switches that line.
-function Readout({ label, value, testId, line, colour, on = true, onToggle }: { label: string; value: string; testId?: string; line?: ChartLine; colour?: string; on?: boolean; onToggle?: (line: ChartLine) => void }) {
+function Readout({ label, value, testId, line, colour, on = true, onToggle }: { label: string; value: string; testId?: string; line?: LineKey; colour?: string; on?: boolean; onToggle?: (line: ChartLine) => void }) {
   const dot = line ? <span className="readout-dot" style={{ background: colour }} /> : null
-  if (!line || !onToggle) {
+  // Pressure and flow are always drawn, so their readouts are the key only: no dot-less value, no tap.
+  if (!line || !onToggle || !switchable(line)) {
     return (
       <span className="readout-stack">
-        <span className="dots readout" data-testid={testId}>{value}</span>
+        <span className="readout-value">
+          {dot}
+          <span className="dots readout" data-testid={testId}>{value}</span>
+        </span>
         <span className="label">{label}</span>
       </span>
     )
