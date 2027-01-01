@@ -120,11 +120,18 @@ export const DotChart = memo(function DotChart({ stages, samples = [], live = fa
     const gutter = axis ? AXIS_COLS * pitch : 0
     const at = (c: number, r: number, o?: number): Dot => ({ x: gutter + c * pitch + pitch / 2, y: H - pitch / 2 - r * pitch, o })
 
-    const out = { duration, hasShot: false, field: [] as Dot[], p: [] as Dot[], f: [] as Dot[], tp: [] as Dot[], w: [] as Dot[], gt: [] as Dot[], gp: [] as Dot[], gf: [] as Dot[], now: [] as Dot[], rail: [] as (Dot & { tone: number })[] }
+    const out = { duration, hasShot: false, flowDrives: [] as boolean[], field: [] as Dot[], p: [] as Dot[], f: [] as Dot[], tp: [] as Dot[], w: [] as Dot[], gt: [] as Dot[], gp: [] as Dot[], gf: [] as Dot[], now: [] as Dot[], rail: [] as (Dot & { tone: number })[] }
     // Each column shows the shot where it has been recorded, otherwise the plan. Without a live shot the
     // plan is drawn solid (it *is* the picture of the profile); with a shot it ghosts beyond the shot.
     let prev = { p: null as Cell | null, f: null as Cell | null, ghost: false }
+    // Which line drives each column's stage: flow on a flow step, pressure on a pressure step. The collision
+    // dot goes to the driver and the rim to the limiter.
+    const driverAt = (c: number) => {
+      const index = ls ? stageAtColumn(ls, c) : planAt(c)?.stage?.index
+      return index == null ? undefined : stages.find((s) => s.index === index)?.pump
+    }
     for (let c = 0; c < cols; c++) {
+      out.flowDrives[c] = driverAt(c) === 'flow'
       if (mode === 'field') for (let r = 0; r < rows; r++) out.field.push(at(c, r))
       if (rail) {
         const index = ls ? stageAtColumn(ls, c) : planAt(c)?.stage?.index ?? 0
@@ -206,7 +213,8 @@ export const DotChart = memo(function DotChart({ stages, samples = [], live = fa
   const h = H + (rail ? pitch : 0) + (timeAxis ? TIME_AXIS_ROWS * pitch : 0) // a grid row below for the stage rail; two for the time axis
   const r = pitch * 0.26
   const labelColor = theme === 'dark' ? 'var(--display-label)' : 'var(--taupe)'
-  // Where flow lands on a (visible) pressure dot, the flow dot keeps a ring of the pressure colour, so both show.
+  // Where flow lands on a (visible) pressure dot, the line driving that stage keeps the dot in its own colour and
+  // the limiting line shows as a thin ring just outside it.
   const pressureAt = new Set(dots.p.filter((d) => (d.o ?? 1) >= 0.5).map((d) => `${d.x},${d.y}`))
   const railTones = theme === 'dark' ? ['var(--display-label)', 'rgba(237,227,210,0.28)'] : ['var(--taupe)', 'var(--line-mid)']
   return (
@@ -242,9 +250,21 @@ export const DotChart = memo(function DotChart({ stages, samples = [], live = fa
         </g>
       )}
       {show.flow && <g data-series="flow">
-        {dots.f.map((d, i) => pressureAt.has(`${d.x},${d.y}`)
-          ? <circle key={`f${i}`} cx={d.x} cy={d.y} r={r - 0.5} fill="var(--accent)" stroke={c.ink} strokeWidth={1} data-overlap="" />
-          : <circle key={`f${i}`} cx={d.x} cy={d.y} r={r} fill="var(--accent)" />)}
+        {dots.f.map((d, i) => {
+          if (!pressureAt.has(`${d.x},${d.y}`) || !show.pressure) return <circle key={`f${i}`} cx={d.x} cy={d.y} r={r} fill="var(--accent)" />
+          const column = Math.round((d.x - gutter - pitch / 2) / pitch)
+          // Flow drives this stage: flow takes the dot, pressure the rim around it.
+          if (dots.flowDrives[column]) {
+            return (
+              <g key={`f${i}`}>
+                <circle cx={d.x} cy={d.y} r={r} fill="var(--accent)" data-overlap="" />
+                <circle cx={d.x} cy={d.y} r={r + 0.35} fill="none" stroke={lineColours?.pressure ?? c.ink} strokeWidth={0.7} />
+              </g>
+            )
+          }
+          // Pressure drives: it already has the dot, so flow is only the rim.
+          return <circle key={`f${i}`} cx={d.x} cy={d.y} r={r + 0.35} fill="none" stroke="var(--accent)" strokeWidth={0.7} data-overlap="" />
+        })}
       </g>}
       {axis && (
         <g data-series="axis" fontFamily="var(--mono)" fontSize={10} letterSpacing="0.06em" fill={labelColor} textAnchor="end">
