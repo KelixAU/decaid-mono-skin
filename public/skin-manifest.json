@@ -1,6 +1,6 @@
 {
-  "id": "mono",
-  "name": "Mono",
-  "description": "A quiet dot-matrix skin: white ground, brown display, serif for people and dots for the machine.",
-  "version": "0.1.8"
+  "id": "mono-duo",
+  "name": "Mono v Duo",
+  "description": "Mono v Duo: Mono with pressure, flow, temperature and weight lines on the shot chart, the v Duo settings card, and the plot pulled left to fill the display.",
+  "version": "0.2.8"
 }

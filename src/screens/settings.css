@@ -83,3 +83,11 @@
    near-black card. Cream and the pale tones take the same rim and are unchanged by it. */
 :root[data-theme='dark'] .swatch > span { box-shadow: inset 0 0 0 1px rgba(237,227,210,0.3); }
 .swatch[aria-checked='true'] { border-color: var(--brown); }
+
+/* Chart lines: one row per line — its name and unit, its colour, its switch. */
+.line-row { flex-wrap: wrap; row-gap: 4px; }
+.line-row .line-swatches { width: auto; margin-left: auto; justify-content: flex-end; gap: 5px; }
+.line-row .swatch { width: 26px; height: 26px; padding: 3px; border-radius: 13px; }
+.line-row .line-note { flex-basis: 100%; margin-top: 2px; }
+/* A row with no switch keeps the switch's width empty, so every colour row ends on the same edge. */
+.line-row .line-spacer { width: 58px; flex-shrink: 0; }

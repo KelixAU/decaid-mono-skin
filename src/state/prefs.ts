@@ -18,22 +18,24 @@ export const CHART_LINES = ['temperature', 'weight'] as const
 export type ChartLine = (typeof CHART_LINES)[number]
 export type ChartLines = Record<ChartLine, boolean>
 
-// The colours a chart line can take, in the tones they read as on the display. Flow keeps using the accent
-// (Settings → Mono → Flow colour), so it has no entry here.
-// The colours a chart line can take are the skin's own tokens (tokens.css and the accent palette), so a line
-// always matches something already on the display.
+// The colours a chart line can take: the skin's own tokens plus the tones added for Mono v Duo, so a line
+// always matches something already on the display. Flow keeps using the accent (Settings -> Flow), so it has
+// no entry here.
 export const LINE_COLOURS = {
   cream: '#EDE3D2', // --display-cream
-  soft: '#E2D6C3', // --display-soft
-  sand: '#C9B08C', // --display-label
+  sky: '#9DBDD8', // a pale blue, the one cool tone that reads on the brown
+  sage: '#A8B49A', // a pale green, the light end of the greens
   crema: '#C98B2B', // --accent, Crema
-  rust: '#B4532A', // Rust
   rustLight: '#E0784A', // --rust-on-display
-  slate: '#4C6E91', // Slate blue
+  clay: '#B9714F', // a muted terracotta, softer than rust
+  rose: '#C79A93', // dusty rose, the only pink
+  rust: '#B4532A', // Rust
+  moss: '#8CA05B', // a moss green, warmed to sit with the display's brown
+  olive: '#8E8A50', // a darker, greyer green than moss
   teal: '#3D7F7A', // Teal
+  slate: '#4C6E91', // Slate blue
+  plum: '#8A6A7C', // the only purple
   ink: '#171412', // --ink, the display's near-black
-  moss: '#8CA05B', // added: a moss green, warmed to sit with the display's brown
-  sky: '#9DBDD8', // added: a pale blue, the one cool tone that reads on the brown
 } as const
 export type LineColour = keyof typeof LINE_COLOURS
 export const COLOURED_LINES = ['pressure', 'temperature', 'weight'] as const
@@ -64,7 +66,7 @@ export const DEFAULT_PREFS: Prefs = {
   sleepBrightness: 10,
   screenOffAfter: 60,
   wakeProfile: '',
-  chartLines: { temperature: false, weight: false },
+  chartLines: { temperature: true, weight: true }, // his build draws all four lines
   lineColours: { pressure: 'moss', temperature: 'rustLight', weight: 'cream' },
 }
 

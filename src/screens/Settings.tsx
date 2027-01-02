@@ -6,7 +6,7 @@ import { nextWake, type WakeSchedule } from '../domain/schedule'
 import { keyboardResource, withKeyDefaults, type KeyAction, type KeyboardConfig } from '../state/keyboard'
 import { machineConnected, scaleConnected, useLive } from '../state/live'
 import { requestState } from '../state/machine'
-import { ACCENTS, CHART_LINES, COLOURED_LINES, LINE_COLOURS, THEMES, prefsResource, savePref, withDefaults, type LineColour, type Prefs } from '../state/prefs'
+import { ACCENTS, CHART_LINES, LINE_COLOURS, THEMES, prefsResource, savePref, withDefaults, type LineColour, type Prefs } from '../state/prefs'
 import type { LineKey } from '../ui/DotChart'
 import { profiles } from '../state/profiles'
 import { useResource } from '../state/resource'
@@ -154,17 +154,27 @@ function RadioList<T extends string>({ label, showLabel = true, options, value, 
 }
 
 // A line's colour: one row of swatches, the chosen one ringed.
-function SwatchPicker({ label, value, onChange }: { label: string; value: LineColour; onChange: (v: LineColour) => void }) {
+function Swatches({ label, value, onChange }: { label: string; value: LineColour; onChange: (v: LineColour) => void }) {
   return (
-    <div className="colour-row">
-      <span className="set-row-text"><span className="one-line">{label}</span></span>
-      <div role="radiogroup" aria-label={`${label} colour`} className="swatches">
-        {(Object.keys(LINE_COLOURS) as LineColour[]).map((k) => (
-          <button key={k} type="button" role="radio" aria-checked={value === k} aria-label={COLOUR_NAME[k]} className="swatch" onClick={() => onChange(k)}>
-            <span style={{ background: LINE_COLOURS[k] }} />
-          </button>
-        ))}
-      </div>
+    <div role="radiogroup" aria-label={`${label} colour`} className="swatches line-swatches">
+      {(Object.keys(LINE_COLOURS) as LineColour[]).map((k) => (
+        <button key={k} type="button" role="radio" aria-checked={value === k} aria-label={COLOUR_NAME[k]} className="swatch" onClick={() => onChange(k)}>
+          <span style={{ background: LINE_COLOURS[k] }} />
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// The skin's accent: the flow line's colour, and the colour the switches, radio marks and the live status dot use.
+function AccentSwatches({ value, onChange }: { value: keyof typeof ACCENTS; onChange: (v: keyof typeof ACCENTS) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Flow colour, the skin accent" className="swatches line-swatches">
+      {(Object.keys(ACCENTS) as (keyof typeof ACCENTS)[]).map((k) => (
+        <button key={k} type="button" role="radio" aria-checked={value === k} aria-label={ACCENT_NAMES[k]} className="swatch" onClick={() => onChange(k)}>
+          <span style={{ background: ACCENTS[k] }} />
+        </button>
+      ))}
     </div>
   )
 }
@@ -434,7 +444,7 @@ const THEME_NAMES: Record<Prefs['theme'], string> = { light: 'Light', dark: 'Dar
 const ACCENT_NAMES: Record<keyof typeof ACCENTS, string> = { crema: 'Crema', rust: 'Rust', slate: 'Slate blue', teal: 'Teal' }
 const LINE_NAME: Record<LineKey, string> = { pressure: 'Pressure', flow: 'Flow', temperature: 'Temperature', weight: 'Weight' }
 const LINE_UNIT: Record<LineKey, string> = { pressure: 'BAR', flow: 'ML/S', temperature: '°C', weight: 'G' }
-const COLOUR_NAME: Record<LineColour, string> = { cream: 'Cream', soft: 'Soft cream', sand: 'Sand', crema: 'Crema', rust: 'Rust', rustLight: 'Light rust', slate: 'Slate blue', teal: 'Teal', ink: 'Ink black', moss: 'Moss green', sky: 'Sky blue' }
+const COLOUR_NAME: Record<LineColour, string> = { cream: 'Cream', sky: 'Sky blue', sage: 'Sage', crema: 'Crema', rustLight: 'Light rust', clay: 'Clay', rose: 'Dusty rose', rust: 'Rust', moss: 'Moss green', olive: 'Olive', teal: 'Teal', slate: 'Slate blue', plum: 'Plum', ink: 'Ink black' }
 
 function LookSound({ run }: { run: Run; setEdit: SetEdit }) {
   const prefs = withDefaults(useResource(prefsResource).value)
@@ -444,19 +454,34 @@ function LookSound({ run }: { run: Run; setEdit: SetEdit }) {
       <Card eyebrow="APPEARANCE" title="Theme">
         <RadioList label="Theme" showLabel={false} value={prefs.theme} onChange={(k) => set('theme', k)} options={THEMES.map((k) => [k, THEME_NAMES[k]])} />
       </Card>
-      <Card eyebrow="CHARTS" title="Chart lines">
+      <Card eyebrow="CHARTS" title="Chart lines" wide>
+        <div className="set-row line-row">
+          <span className="set-row-text">
+            <span className="one-line">Flow · skin accent</span>
+            <span className="label set-note">ML/S</span>
+          </span>
+          <AccentSwatches value={prefs.accent} onChange={(k) => set('accent', k)} />
+          <span className="line-spacer" aria-hidden />
+          <span className="set-note-serif line-note">Master: this one also colours the switches and the status dot.</span>
+        </div>
+        <div className="set-row line-row">
+          <span className="set-row-text">
+            <span className="one-line">Pressure</span>
+            <span className="label set-note">BAR</span>
+          </span>
+          <Swatches label="Pressure" value={prefs.lineColours.pressure} onChange={(k) => set('lineColours', { ...prefs.lineColours, pressure: k })} />
+          <span className="line-spacer" aria-hidden />
+        </div>
         {CHART_LINES.map((line) => (
-          <Toggle key={line} label={LINE_NAME[line]} note={LINE_UNIT[line]} on={prefs.chartLines[line]} onChange={(v) => set('chartLines', { ...prefs.chartLines, [line]: v })} />
+          <div className="set-row line-row" key={line}>
+            <span className="set-row-text">
+              <span className="one-line">{LINE_NAME[line]}</span>
+              <span className="label set-note">{LINE_UNIT[line]}</span>
+            </span>
+            <Swatches label={LINE_NAME[line]} value={prefs.lineColours[line]} onChange={(k) => set('lineColours', { ...prefs.lineColours, [line]: k })} />
+            <button type="button" role="switch" aria-checked={prefs.chartLines[line]} aria-label={LINE_NAME[line]} className="switch" onClick={() => set('chartLines', { ...prefs.chartLines, [line]: !prefs.chartLines[line] })}><span /></button>
+          </div>
         ))}
-      </Card>
-      <Card eyebrow="CHARTS" title="Line colours">
-        {COLOURED_LINES.map((line) => (
-          <SwatchPicker key={line} label={LINE_NAME[line]} value={prefs.lineColours[line]} onChange={(k) => set('lineColours', { ...prefs.lineColours, [line]: k })} />
-        ))}
-        <span className="set-note-serif">Flow keeps its own colour, set below.</span>
-      </Card>
-      <Card eyebrow="CHARTS" title="Flow colour">
-        <RadioList label="Flow colour" showLabel={false} value={prefs.accent} onChange={(k) => set('accent', k)} options={(Object.keys(ACCENTS) as (keyof typeof ACCENTS)[]).map((k) => [k, ACCENT_NAMES[k], <svg key="dots" width={45} height={18} aria-hidden>{[0, 1, 2, 3, 4].map((i) => <circle key={i} cx={4.5 + i * 9} cy={9} r={3} fill={ACCENTS[k]} />)}</svg>])} />
       </Card>
       <Card eyebrow="UNITS" title="Units and time">
         <Segment label="Temperature" value={prefs.units} options={[['c', '°C'], ['f', '°F']]} onChange={(v) => set('units', v)} />

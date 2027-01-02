@@ -24,9 +24,12 @@
 /* The display takes the height left; inside, everything with dots is pinned to its 9 px grid from the
    top-left (padding, column width and gaps are multiples of 9; heights are set in whole rows). */
 .live-display { flex: 1 1 auto; min-height: 0; margin: var(--gap-block) 0; border-radius: var(--radius-display); display: flex; flex-direction: column; gap: 18px; }
-.live-top { flex: 0 0 auto; min-height: 0; display: flex; gap: 36px; }
+/* The chart starts close behind the big numbers: the numerals end well short of their column, so the
+   gap and the column's slack are kept to what the widest number needs (199.4 at the big size), and the
+   plot takes the rest instead of leaving a hole between the numbers and the axis. */
+.live-top { flex: 0 0 auto; min-height: 0; display: flex; gap: 9px; }
 .chart-fit { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; align-items: flex-start; }
-.live-numbers { width: 297px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.live-numbers { width: 270px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: space-between; } /* 30 × 9: the widest number (199.4) at the big size */
 .live-status { display: flex; align-items: center; gap: 10px; font-size: var(--dots-xs); letter-spacing: 0.08em; }
 .live-status .pip { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .live-number { display: flex; flex-direction: column; gap: 8px; }
